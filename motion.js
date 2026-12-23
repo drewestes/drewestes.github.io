@@ -510,7 +510,7 @@ function selectStop(pin){
   find('#stop-title').textContent=pin.querySelector('b').textContent;
   find('#stop-question').textContent=pin.dataset.question;
   find('#current').textContent=String(pins.indexOf(pin)+1).padStart(2,'0');
-  if(matchMedia('(max-width:930px)').matches){
+  if(matchMedia('(max-width:930px),(max-aspect-ratio:4/5)').matches){
     const bounds=find('.question-panel').getBoundingClientRect();
     if(bounds.bottom>innerHeight-12 || bounds.top<bar.offsetHeight){
       find('.question-panel').scrollIntoView({behavior:still?'instant':'auto',block:'nearest'});
