@@ -9,6 +9,8 @@
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" href="favicon.svg" type="image/svg+xml" sizes="any">
 <link rel="stylesheet" href="site.css?v=journey2">
+<link rel="stylesheet" href="artwork.css">
+<script defer src="artwork.js"></script>
 </head>
 <body id="top" class="inside">
 
@@ -46,15 +48,17 @@
   </div>
   <div class="wrap side-projects">
 
+
     <article>
       <div class="project-heading">
 <div class="kicker">Browser game</div>
         <h2>Clover Burrow</h2>
       </div>
 
-<a class="project-image" href="https://www.drewestes.com/clover-burrow/" aria-label="Clover Burrow">
+      <button class="project-image" type="button" aria-haspopup="dialog" aria-controls="artwork-1" aria-label="Enlarge Clover Burrow artwork">
         <img src="assets/clover-burrow-twilight.webp" alt="Clover Burrow by Drew Estes. Five groundhogs study a map by lantern light as Jimothy the raccoon bounds toward them below Monticello at twilight." width="1672" height="941">
-</a>
+        <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></span>
+      </button>
 
       <div class="project-description">
         <p>I made a game about a family of groundhogs in the foothills of Virginia. You dig tunnels, furnish rooms, and explore the world above ground.</p>
@@ -63,6 +67,22 @@
         <a class="ink project-action" href="https://www.drewestes.com/clover-burrow/" aria-label="Play now · Clover Burrow">Play now</a>
 
       </div>
+
+      <dialog class="art-viewer" id="artwork-1" aria-label="Clover Burrow artwork">
+        <div class="art-tools">
+          <button type="button" class="art-close" autofocus aria-label="Close artwork" title="Close artwork">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg>
+          </button>
+          <button type="button" class="art-zoom" aria-label="Zoom in" title="Zoom in">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6"/><path class="art-plus" d="M10 7v6"/></svg>
+          </button>
+        </div>
+        <div class="art-stage" role="region" aria-label="Artwork" tabindex="-1"><img src="assets/clover-burrow-twilight.webp" alt="Clover Burrow by Drew Estes. Five groundhogs study a map by lantern light as Jimothy the raccoon bounds toward them below Monticello at twilight." width="1672" height="941"></div>
+        <a class="primary art-action" href="https://www.drewestes.com/clover-burrow/" aria-label="Play now · Clover Burrow">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l13-8z"/></svg>Play now
+        </a>
+      </dialog>
+
     </article>
 
   </div>

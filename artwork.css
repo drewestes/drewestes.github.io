@@ -1,0 +1,85 @@
+/* The expand affordance matches the photographs on Recent Work. */
+button.project-image{position:relative;cursor:zoom-in;width:100%}
+button.project-image span,.art-tools button{
+  display:grid;place-items:center;width:44px;height:44px;border-radius:50%;
+  color:var(--paper);background:#072c25e8;border:1px solid #ffefc366;
+  box-shadow:0 3px 12px #051c1b47;transition:background-color .2s,color .2s
+}
+button.project-image span{position:absolute;right:10px;top:10px}
+@media (max-width:480px){
+  button.project-image span{width:34px;height:34px;right:7px;top:7px;font-size:14px}
+}
+@media (max-width:760px) and (max-height:540px) and (orientation:landscape){
+  button.project-image{max-width:min(116svh,calc(100vw - 200px));justify-self:center}
+}
+button.project-image:is(:hover,:focus-visible) span,.art-tools button:is(:hover,:focus-visible){
+  color:var(--pine);background:var(--paper)
+}
+
+/* Leave a clear margin around the print so the controls never cover the art. */
+dialog.art-viewer{
+  --edge:clamp(14px,2.5vmin,38px);
+  --gap:clamp(14px,2.1dvh,30px);
+  --action-height:clamp(48px,6.2dvh,60px);
+  --rail:calc(52px + 2 * var(--edge));
+  --top:max(var(--edge),env(safe-area-inset-top));
+  --right:max(var(--edge),env(safe-area-inset-right));
+  position:fixed;inset:0;margin:0;border:0;border-radius:0;box-shadow:none;
+  width:100%;height:100%;height:100dvh;max-width:none;max-height:none;overflow:hidden;
+  padding:var(--top) var(--rail) max(var(--edge),env(safe-area-inset-bottom));
+  color:var(--paper);container-type:size;isolation:isolate;
+  background:radial-gradient(ellipse at 50% 45%,#0c302984,#031715cb),
+    url(assets/workbench.webp) 69% center / cover no-repeat #103328
+}
+.art-viewer::backdrop{background:#092822;backdrop-filter:none}
+.art-viewer[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--gap)}
+.art-tools{position:absolute;top:var(--top);right:var(--right);display:flex;flex-direction:column;gap:10px}
+.art-stage{
+  --available:calc(100cqh - var(--action-height) - var(--gap));
+  width:100%;display:flex;flex:none;max-height:var(--available);overscroll-behavior:contain
+}
+.art-stage img{
+  flex:none;max-height:var(--available);width:auto;height:auto;max-width:100%;margin:auto;
+  border-radius:5px;outline:1px solid #ffda8b99;box-shadow:0 12px 55px #02120c99,0 2px 7px #180c02b3;
+  cursor:zoom-in;user-select:none;-webkit-user-select:none
+}
+.art-action{
+  flex:none;justify-content:center;height:var(--action-height);padding:0 1.65em;
+  color:#0b362b;background:#fff1cf;font-size:clamp(16px,1.25vw,20px);
+  box-shadow:0 4px 16px #021a14a6,inset 0 0 0 1px #ffd497
+}
+.art-action:hover{color:#082e20;background:#ffda8b}
+.art-action svg{width:.94em;height:.94em}
+.art-viewer :focus-visible{outline:3px solid #ffce71;outline-offset:4px}
+.art-viewer.zoomed .art-plus{display:none}
+.art-viewer.zoomed .art-stage{
+  overflow:auto;scrollbar-width:thin;scrollbar-color:#ffe7acaa transparent;border-radius:5px
+}
+.art-viewer.zoomed img{max-height:none;max-width:none;width:var(--zoom-width);cursor:grab;outline:none}
+.art-viewer.zoomed img:active{cursor:grabbing}
+@media (max-aspect-ratio:6/5){
+  dialog.art-viewer{
+    background-position:center,89% center;
+    padding-inline:max(9px,1.6vw);padding-top:calc(var(--top) + 56px);
+    padding-bottom:max(24px,env(safe-area-inset-bottom));--gap:clamp(16px,3dvh,28px)
+  }
+  .art-tools{flex-direction:row-reverse}
+}
+/* On short landscape screens the action goes beside the print to keep its full height. */
+@media (max-height:540px) and (min-aspect-ratio:3/2){
+  dialog.art-viewer{
+    --side:calc(126px + 2 * var(--right));
+    padding-left:max(var(--edge),env(safe-area-inset-left));padding-right:var(--side);
+    --action-height:44px
+  }
+  .art-tools{flex-direction:row-reverse;right:calc(var(--side) / 2 - 49px)}
+  .art-stage{--available:100cqh}
+  .art-action{
+    position:absolute;right:calc(var(--side) / 2 - 60px);bottom:max(var(--edge),env(safe-area-inset-bottom));
+    width:120px;padding:0;font-size:15px;gap:.55em
+  }
+}
+@media(prefers-reduced-motion:no-preference){
+  .art-viewer[open] .art-stage{animation:show-artwork .22s ease-out}
+  @keyframes show-artwork{from{opacity:0;transform:scale(.965)}}
+}
