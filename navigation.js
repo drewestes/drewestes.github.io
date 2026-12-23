@@ -1,4 +1,21 @@
 (() => {
+  for (const button of document.querySelectorAll('button.marker-media')) {
+    button.addEventListener('click', () => {
+      const viewer = document.createElement('dialog');
+      viewer.className = 'photo-view';
+      const photo = button.querySelector('img').cloneNode();
+      photo.loading = 'eager';
+      viewer.setAttribute('aria-label', photo.alt);
+      const close = document.createElement('button');
+      close.textContent = '×';
+      close.setAttribute('aria-label', 'Close photo');
+      viewer.append(photo, close);
+      document.body.append(viewer);
+      viewer.onclick = () => viewer.close();
+      viewer.onclose = () => viewer.remove();
+      viewer.showModal();
+    });
+  }
   const topBar=document.querySelector('.bar');
   const menuButton=document.querySelector('#menu');
   const mainNav=document.querySelector('#navigation');
@@ -15,6 +32,8 @@
     mainNav.classList.remove('open');
     menuButton.setAttribute('aria-expanded','false');
   };
+  const menuLayout=matchMedia('(max-width:760px),(max-aspect-ratio:4/5)');
+  menuLayout.addEventListener('change',closeMenu);
   menuButton.onclick=()=>{
     if(mainNav.classList.contains('open')) closeMenu();
     else {mainNav.classList.add('open');menuButton.setAttribute('aria-expanded','true')}
@@ -82,7 +101,7 @@
     window.addEventListener('hashchange',()=>showPage(true));
     showPage();
   }
-  // Notes without dates are the three original excerpts. Dated entries sort first.
+  // Keep undated notes in their original order after the dated entries.
   const feed=document.querySelector('.entries');
   if(feed){
     const entries=Array.from(feed.querySelectorAll('article'));

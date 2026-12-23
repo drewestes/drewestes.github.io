@@ -99,7 +99,7 @@ function relief(surface,ridge,falls=false) {
   if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
   const points = [];
-  const columns = falls ? 1 : 96, rows = falls ? 1 : 70;
+  const columns = falls ? 1 : (handheld ? 56 : 96), rows = falls ? 1 : (handheld ? 44 : 70);
   for (let j = 0; j < rows; j++) {
     for (let i = 0; i < columns; i++) {
       const x = i/columns, y = j/rows, x1 = (i+1)/columns, y1 = (j+1)/rows;
@@ -136,11 +136,11 @@ const tiger=find('.tiger'), fronds=find('.hideout');
 fronds.src=leafRight.src;
 root.style.setProperty('--palm','url("'+leafRight.src+'")');
 const lagoon=find('.lagoon');
-const scenes=Array.from(document.querySelectorAll('.panorama'),(scene,i)=>({
-    scene, print:scene.querySelector('.print'), focus:Number(scene.dataset.focus), drift:i===1 ? .75 : 1
+const scenes=Array.from(document.querySelectorAll('.panorama'),scene=>({
+    scene, print:scene.querySelector('.print'), focus:Number(scene.dataset.focus), drift:scene.classList.contains('jungle') ? .75 : 1
 }));
 const stillScene = .64;
-let flowTime=0, mesh=null, cascade=null, width,height,phone,stage,restHeight;
+let flowTime=0, mesh=null, cascade=null, width,height,phone,handheld,stage,restHeight;
 let still=reduced.matches, frameId=0, oldTime=0, px=0,py=0,progression=0;
 let waterFrame=0, animateWater=false, timer=0;
 const target={x:0,y:0,scroll:0};
@@ -158,9 +158,21 @@ function sizeCanvas(node,w,h,maxW,maxH){
 function resizeScene(){
   if(find("#front").hidden) return;
   width=hero.clientWidth; height=hero.clientHeight; phone=small.matches && !shortLandscape.matches;
+  handheld=small.matches || shortLandscape.matches;
   stage=Math.max(1,trail.offsetHeight-height);
   restHeight=phone ? clamp((height-copy.offsetTop-copy.offsetHeight-12)/height,.30,.61) : .91;
-  sizeCanvas(surface,width,height,2400,2048);
+  sizeCanvas(surface,width,height,handheld ? 1440 : 2400,handheld ? 1440 : 2048);
+  // The browser can composite the fallback ridge without resizing the image.
+  if(handheld){
+    ridge.style.inset='0 auto auto 0';
+    ridge.style.width='100%'; ridge.style.height='100%';
+    ridge.style.transformOrigin='0 0';
+    sun.style.left=birds.style.left='0';
+    sun.style.top=birds.style.top='0';
+  }else{
+    ridge.style.inset='';ridge.style.transform='';
+    ridge.style.transformOrigin='';
+  }
   for(const sc of scenes){
     const {scene,print,focus}=sc, w=scene.clientWidth,h=scene.clientHeight;
     const W=Math.ceil(Math.max(w*1.12,h*3*1.17));
@@ -178,6 +190,10 @@ function resizeScene(){
 const skyMist=find('.crosswind'), sprayMist=find('.plume'), lowMist=find('.roll');
 const whiteout=find('.whiteout');
 function paintMist(canvas,seed,kind){
+  if(handheld){
+    canvas.width=Math.round(canvas.width*.56);
+    canvas.height=Math.round(canvas.height*.56);
+  }
   let rand=seed;
   function random(){rand=(Math.imul(rand,1664525)+1013904223)>>>0;return rand/4294967296}
   const lattice=Float32Array.from({length:16384},()=>random()-.5);
@@ -223,11 +239,22 @@ function paintMist(canvas,seed,kind){
   }
   ctx.putImageData(bitmap,0,0);
 }
-let airReady=false;
-function clouds(){
-  if(airReady) return;
-  paintMist(skyMist,3608,0);paintMist(sprayMist,198,1);paintMist(lowMist,4672,2);
-  airReady=true;
+// Build one wash per idle turn. A swipe no longer has to rasterize all
+// three textures before rendering a single frame of the landscape.
+const washes=[[skyMist,3608,0],[sprayMist,198,1],[lowMist,4672,2]];
+let preparing=false;
+function prepareMist(){
+  if(still || preparing || !washes.length) return;
+  preparing=true;
+  const run=()=>{
+    preparing=false;
+    if(still) return;
+    paintMist(...washes.shift());
+    request();
+    prepareMist();
+  };
+  if('requestIdleCallback' in window) requestIdleCallback(run,{timeout:320});
+  else setTimeout(run,20);
 }
 function billow(layer,x,y,w,h,alpha){
   if(alpha<=0){layer.style.opacity='0';return}
@@ -239,14 +266,13 @@ function fog(t,sx,sy,footX,footY){
     for(const el of [skyMist,sprayMist,lowMist,whiteout]) el.style.opacity='0';
     return;
   }
-  clouds();
   const past=smooth((scrollY-stage)/(.64*height));
   const across=smooth((t-.12)/.67);
   const cover=smooth((t-.12)/.23)*(1-.67*smooth((t-.58)/.4));
   billow(skyMist,sx+mix(-.84,.54,across),sy+.015+(phone?.05:0),
          phone?1.62:1.46,phone?.22:.31,cover);
-  const drift=smooth((t-.32)/.68);
-  const rise=smooth((t-.55)/.45);
+  const drift=handheld ? smooth((t-.23)/.69) : smooth((t-.32)/.68);
+  const rise=handheld ? smooth((t-.42)/.50) : smooth((t-.55)/.45);
   const spread=drift+.44*past;
   billow(sprayMist,footX,footY+.017+.036*rise-.08*past,
          (phone?.13:.07)+(phone?1.48:1.04)*spread,.04+.32*spread, .88*drift);
@@ -255,16 +281,12 @@ function fog(t,sx,sy,footX,footY){
   whiteout.style.opacity=Math.min(1,rise+past);
   whiteout.style.transform='translate3d(0,'+(32*(1-rise)-5.6*past)+'%,0)';
 }
-if(!reduced.matches){
-  if('requestIdleCallback' in window) requestIdleCallback(clouds,{timeout:1600});
-  else setTimeout(clouds,180);
-}
 function paint(){
-  const travel=Math.pow(smooth(progression),1.22);
+  const travel=handheld ? smooth(progression) : Math.pow(smooth(progression),1.22);
   const zoom=1+travel*1.27, pan=mix(.55,.97,travel);
   const initialW=phone?Math.max(1.19,restHeight*height/width*1.67):1.105;
   const x0=phone?.79-initialW*.786:-(initialW-1)*.55;
-  const h1=phone?1.97:2.18;
+  const h1=phone?1.73:2.18;
   const w1=phone?Math.max(3,h1*height/width*1.68):2.79;
   const wide=mix(initialW,w1,travel), high=mix(restHeight,h1,travel);
   const margin=Math.min(.052,(wide-1)*.47);
@@ -274,6 +296,8 @@ function paint(){
   const pan3d=(pan-.5)*.32+px*.035*eyeFade,depth=(zoom-1)*.49;
   if(mesh){
     mesh(x,y,wide,high,pan3d,depth,flowTime+travel*4.25);
+  }else if(handheld){
+    ridge.style.transform=`translate3d(${x*width}px,${y*height}px,0) scale(${wide},${high})`;
   }else{
     place(ridge,x,y);
     ridge.style.width=wide*100+'%';
@@ -286,11 +310,16 @@ function paint(){
   const footY=(y+high*.613-.94)/(1-d*depth)+.94;
   const sunX=mix(phone?.395:x0+initialW*.633,phone?.03:.33,travel)+px*.006*eyeFade;
   const sunY=mix(1.018-restHeight+restHeight*(phone?.245:.192),-.065,travel)+py*.005;
-  place(sun,sunX,sunY);
-  sun.style.transform='translate(-50%,-50%) scale('+(1+travel*.18)+')';
+  const birdX=sunX-(phone?.255:.122)-travel*.21-px*.011;
+  const birdY=sunY+.052-.19*travel-py*.013;
+  if(!handheld){
+    place(sun,sunX,sunY);
+    place(birds,birdX,birdY);
+  }
+  const offset=(x,y)=>handheld ? `translate3d(${width*x}px,${height*y}px,0) ` : '';
+  sun.style.transform=offset(sunX,sunY)+'translate(-50%,-50%) scale('+(1+travel*.18)+')';
   sun.style.opacity=1-smooth((travel-.36)/.23);
-  place(birds,sunX-(phone?.255:.122)-travel*.21-px*.011,sunY+.052-.19*travel-py*.013);
-  birds.style.transform='rotate('+(-10*travel)+'deg) scale('+(1+.28*travel)+')';
+  birds.style.transform=offset(birdX,birdY)+'rotate('+(-10*travel)+'deg) scale('+(1+.28*travel)+')';
   birds.style.opacity=1-smooth((travel-.4)/.25);
   fog(travel,sunX,sunY,footX,footY);
   const reach = Math.min(1.35,travel*1.45);
@@ -352,25 +381,25 @@ function localProgress(rect){
 }
 function updateScenery(now,rects,lagoonRect){
   let flowing=false;
-  scenes.forEach(({print,dx,dy,x,drift},i)=>{
+  scenes.forEach(({scene,print,dx,dy,x,drift},i)=>{
     const rect=rects[i];
     if(rect.top>innerHeight+80 || rect.bottom< -80) return;
     const p=localProgress(rect), step=2*p-1;
     const moveX=x-step*dx*drift, moveY=step*dy;
     print.style.transform='translate3d('+moveX+'px,calc(-50% + '+moveY+'px),0) scale('+(1+.047*p)+')';
-    if(i===0 && cascade){
+    if(scene.classList.contains('falls') && cascade){
       flowing=!still && rect.top<innerHeight && rect.bottom>0;
       if(!waterFrame || !flowing || now-waterFrame>36) {
         cascade(0,0,1,1,0,0,flowTime+p*2);
         waterFrame=now;
       }
     }
-    if(i===1){
+    if(scene.classList.contains('jungle')){
       const show=smooth((p-.126)/.57);
       tiger.style.transform='translate3d('+(34*(1-show)-4)+'%,'+(18*(1-show)-4)+'%,0) rotate('+(4*(1-show)-3*show)+'deg)';
       fronds.style.transform='translate3d('+(-22*(1-show)-8)+'%,'+(-6*(1-show))+'%,0) rotate('+(7*show-5)+'deg)';
     }
-    if(i===2) canyonBirds(p);
+    if(scene.classList.contains('ravine')) canyonBirds(p);
   });
   if(lagoonRect.top<innerHeight+60){
     const p=still ? .72 : clamp((innerHeight-lagoonRect.top)/lagoonRect.height);
@@ -383,7 +412,7 @@ function toggleNav(open){
   nav.classList.toggle('open',open);
   menu.setAttribute('aria-expanded',String(open));
 }
-function updateBar(scrolled,positions){
+function updateBar(scrolled,positions,atBottom){
   const compact=scrolled > (still ? .095*height : stage+.22*height);
   const depart=!compact && !still && target.scroll>.31;
   bar.classList.toggle('depart',depart);
@@ -392,7 +421,7 @@ function updateBar(scrolled,positions){
   if(depart && nav.classList.contains('open')) toggleNav(false);
   let active=-1;
   positions.forEach((rect,i)=>{if(rect.top<innerHeight*.34) active=i});
-  if(scrolled+innerHeight >= root.scrollHeight-4) active=positions.length-1;
+  if(atBottom) active=positions.length-1;
   links.forEach(({link},i)=>{
     if(i===active){
       if(!link.hasAttribute('aria-current')) link.setAttribute('aria-current','location');
@@ -405,8 +434,9 @@ function render(now){
   if(document.hidden || article.open || find("#front").hidden) return;
   const rects=scenes.map(({scene})=>scene.getBoundingClientRect());
   const lagoonRect=lagoon.getBoundingClientRect();
-  const positions=[links[0].section.getBoundingClientRect(),...rects,lagoonRect];
+  const positions=links.map(({section})=>section.getBoundingClientRect());
   const scrolled=Math.max(0,window.scrollY);
+  const atBottom=scrolled+innerHeight>=root.scrollHeight-4;
   target.scroll=still?0:clamp(scrolled/stage);
   const dt=clamp(now-oldTime,1,65);
   oldTime=now;
@@ -414,7 +444,12 @@ function render(now){
   const speed=still?1:1-Math.exp(-dt/61);
   const chase=(v,goal,a)=>Math.abs(v-goal)<.0006 ? goal : mix(v,goal,a);
   if(scrolled<trail.offsetHeight+10){
-    progression=chase(progression,target.scroll,Math.min(1,speed*1.62));
+    // Soften uneven touch events but keep the camera within 3% of the
+    // finger. Finish the fade before the sticky artwork leaves the viewport.
+    if(handheld){
+      const eased=chase(progression,target.scroll,1-Math.exp(-dt/30));
+      progression=clamp(eased,target.scroll-.03,target.scroll+.03);
+    }else progression=chase(progression,target.scroll,Math.min(1,speed*1.62));
     px=chase(px,target.x,speed); py=chase(py,target.y,speed);
     paint();
     if(progression!==target.scroll || px!==target.x || py!==target.y) request();
@@ -422,13 +457,14 @@ function render(now){
     progression=target.scroll;
     copy.inert=false;
   }
-  updateBar(scrolled,positions);
+  updateBar(scrolled,positions,atBottom);
   updateScenery(now,rects,lagoonRect);
   if(animateWater && !frameId) timer=setTimeout(request,39);
 }
 function setMotion(value,preserve=true){
   const previous=trail.offsetHeight, y=scrollY;
   still=value;
+  if(!still) prepareMist();
   root.classList.toggle('still',still);
   motion.setAttribute('aria-pressed',String(still));
   motion.title=still?'Enable motion':'Pause motion';
@@ -451,7 +487,18 @@ hero.addEventListener('pointermove',event=>{
 });
 hero.onpointerleave=()=>{ target.x=target.y=0; request() };
 window.addEventListener('scroll',request,{passive:true});
-window.addEventListener('resize',resizeScene);
+// Mobile browser chrome can send a burst of window resize events even
+// though the stable layout dimensions have not changed.
+let resizeFrame=0;
+window.addEventListener('resize',()=>{
+  if(resizeFrame) return;
+  resizeFrame=requestAnimationFrame(()=>{
+    resizeFrame=0;
+    if(hero.clientWidth!==width || hero.clientHeight!==height ||
+       trail.offsetHeight-height!==stage || !handheld || phone!==(small.matches && !shortLandscape.matches)) resizeScene();
+    else request();
+  });
+});
 window.addEventListener('pageshow',resizeScene);
 document.addEventListener('visibilitychange',request);
 document.addEventListener('toggle',request,true);
@@ -491,7 +538,7 @@ function sizeQuestions(){
   if(find("#front").hidden) return;
   const panel=find('.question-panel');
   const probes=pins.map(pin=>{
-    const probe=document.createElement('h2');
+    const probe=document.createElement('p');
     probe.className='question-measure';
     probe.setAttribute('aria-hidden','true');
     probe.textContent=pin.dataset.question;
@@ -503,8 +550,17 @@ function sizeQuestions(){
   if(tallest>0) question.style.minHeight=Math.ceil(tallest)+'px';
 }
 document.fonts.ready.then(sizeQuestions);
-window.addEventListener('resize',sizeQuestions);
+if('ResizeObserver' in window){
+  let measuredWidth=0;
+  const observer=new ResizeObserver(([entry])=>{
+    const w=entry.contentRect.width;
+    if(w>0 && w!==measuredWidth) sizeQuestions();
+    measuredWidth=w;
+  });
+  observer.observe(find('.question-panel'));
+}else window.addEventListener('resize',sizeQuestions);
 window.addEventListener('pageshow',sizeQuestions);
+matchMedia('(max-width:540px) and (max-height:740px) and (orientation:portrait)').addEventListener('change',sizeQuestions);
 function selectStop(pin){
   for(const item of pins) item.setAttribute('aria-pressed',String(item===pin));
   find('#stop-title').textContent=pin.querySelector('b').textContent;
@@ -539,6 +595,9 @@ for(const button of document.querySelectorAll('[data-story]')) {
   button.onclick=()=>{
     const body = find('#text');
     body.replaceChildren(document.getElementById(button.dataset.story).content.cloneNode(true));
+    const category=body.querySelector('.kicker');
+    find('#storyCategory').textContent=category.textContent;
+    category.remove();
     body.querySelector('h3').id = 'storyTitle';
     const sketch=document.getElementById('drawing'+button.dataset.story.slice(-1));
     body.querySelector('h3').after(sketch.content.cloneNode(true));
