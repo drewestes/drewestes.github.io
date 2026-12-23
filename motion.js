@@ -566,10 +566,14 @@ function selectStop(pin){
   find('#stop-title').textContent=pin.querySelector('b').textContent;
   find('#stop-question').textContent=pin.dataset.question;
   find('#current').textContent=String(pins.indexOf(pin)+1).padStart(2,'0');
-  if(matchMedia('(max-width:930px),(max-aspect-ratio:4/5)').matches){
-    const bounds=find('.question-panel').getBoundingClientRect();
+  if(matchMedia('(max-width:930px),(max-aspect-ratio:4/5),(max-width:1024px) and (max-height:540px)').matches){
+    const panel=find('.question-panel');
+    const bounds=panel.getBoundingClientRect();
     if(bounds.bottom>innerHeight-12 || bounds.top<bar.offsetHeight){
-      find('.question-panel').scrollIntoView({behavior:still?'instant':'auto',block:'nearest'});
+      // When a tap brings the question back, keep its heading in view if it fits.
+      const guide=find('#decision');
+      const fits=bounds.bottom-guide.getBoundingClientRect().top<=innerHeight-bar.offsetHeight-12;
+      (fits?guide:panel).scrollIntoView({behavior:still?'instant':'auto',block:fits?'start':'nearest'});
     }
   }
   request();
