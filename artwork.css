@@ -27,39 +27,49 @@ dialog.art-viewer{
   position:fixed;inset:0;margin:0;border:0;border-radius:0;box-shadow:none;
   width:100%;height:100%;height:100dvh;max-width:none;max-height:none;overflow:hidden;
   padding:var(--top) var(--rail) max(var(--edge),env(safe-area-inset-bottom));
-  color:var(--paper);container-type:size;isolation:isolate;
-  background:radial-gradient(ellipse at 50% 45%,#0c302984,#031715cb),
-    url(assets/workbench.webp) 69% center / cover no-repeat #103328
+  color:var(--paper);container-type:size;isolation:isolate;background:#603517
 }
-.art-viewer::backdrop{background:#092822;backdrop-filter:none}
+.art-viewer::before{
+  content:"";position:absolute;left:50%;top:50%;width:100%;height:100%;
+  transform:translate(-50%,-50%);z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse at 43% 38%,#38170405 24%,#240e034a 100%),
+    url(assets/workbench-top.webp) center / 100% 100% no-repeat
+}
+@media (orientation:portrait){
+  .art-viewer::before{width:100dvh;height:100vw;transform:translate(-50%,-50%) rotate(90deg)}
+}
+.art-viewer::backdrop{background:#482615;backdrop-filter:none}
 .art-viewer[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--gap)}
 .art-tools{position:absolute;top:var(--top);right:var(--right);display:flex;flex-direction:column;gap:10px}
+.art-tools button{background:#2c190fc4;border-color:#ffe9be73}
 .art-stage{
   --available:calc(100cqh - var(--action-height) - var(--gap));
-  width:100%;display:flex;flex:none;max-height:var(--available);overscroll-behavior:contain
+  position:relative;display:flex;flex:none;width:fit-content;max-width:100%;max-height:var(--available);
+  overscroll-behavior:contain;border-radius:4px;
+  box-shadow:0 1px #ab7646,0 3px 5px #1d0c02b8,2px 9px 21px #210b0180,7px 22px 44px #28100254
 }
+.art-viewer:not(:has(.art-action)) .art-stage{--available:100cqh}
 .art-stage img{
   flex:none;max-height:var(--available);width:auto;height:auto;max-width:100%;margin:auto;
-  border-radius:5px;outline:1px solid #ffda8b99;box-shadow:0 12px 55px #02120c99,0 2px 7px #180c02b3;
+  border-radius:inherit;box-shadow:none;
   cursor:zoom-in;user-select:none;-webkit-user-select:none
 }
 .art-action{
   flex:none;justify-content:center;height:var(--action-height);padding:0 1.65em;
   color:#0b362b;background:#fff1cf;font-size:clamp(16px,1.25vw,20px);
-  box-shadow:0 4px 16px #021a14a6,inset 0 0 0 1px #ffd497
+  box-shadow:0 2px #cba776,0 4px 13px #2a10079e,inset 0 0 0 1px #ffd497
 }
 .art-action:hover{color:#082e20;background:#ffda8b}
 .art-action svg{width:.94em;height:.94em}
 .art-viewer :focus-visible{outline:3px solid #ffce71;outline-offset:4px}
 .art-viewer.zoomed .art-plus{display:none}
 .art-viewer.zoomed .art-stage{
-  overflow:auto;scrollbar-width:thin;scrollbar-color:#ffe7acaa transparent;border-radius:5px
+  width:100%;overflow:auto;scrollbar-width:thin;scrollbar-color:#ffe7acaa transparent
 }
 .art-viewer.zoomed img{max-height:none;max-width:none;width:var(--zoom-width);cursor:grab;outline:none}
 .art-viewer.zoomed img:active{cursor:grabbing}
 @media (max-aspect-ratio:6/5){
   dialog.art-viewer{
-    background-position:center,89% center;
     padding-inline:max(9px,1.6vw);padding-top:calc(var(--top) + 56px);
     padding-bottom:max(24px,env(safe-area-inset-bottom));--gap:clamp(16px,3dvh,28px)
   }
@@ -79,7 +89,30 @@ dialog.art-viewer{
     width:120px;padding:0;font-size:15px;gap:.55em
   }
 }
+/* The unzoomed image sizes the game, even when the browser window changes. */
+.game-tools,.playing .art-tools,.expanded .game-plus{display:none}
+.playing .game-tools{
+  position:absolute;top:var(--top);inset-inline:clamp(8px,1.15vw,22px);
+  display:flex;justify-content:space-between;align-items:center;pointer-events:none
+}
+.game-tools button{
+  display:flex;align-items:center;justify-content:center;gap:4px;min-width:44px;height:44px;
+  border-radius:24px;font-size:14px;color:#ffefd9db;background:#26130596;
+  border:1px solid #fff1d63b;pointer-events:auto
+}
+.game-exit{padding:0 10px}
+.game-exit svg{width:15px}
+.game-expand svg{width:21px;height:21px}
+.game-tools button:is(:hover,:focus-visible){background:#2c190f;color:var(--paper)}
+.playing .art-action,.playing .art-stage img{visibility:hidden}
+.playing .art-stage{overflow:hidden;background:#24170f}
+.art-stage iframe{position:absolute;inset:0;display:block;width:100%;height:100%;border:0}
+/* Maximize the existing frame while leaving all in-game controls accessible. */
+dialog.art-viewer.expanded{padding:54px 0 0}
+.expanded .game-tools{top:5px}
+.expanded .art-action,.expanded .art-stage img{display:none}
+.expanded .art-stage{width:100%;height:100%;max-height:none;border-radius:0}
 @media(prefers-reduced-motion:no-preference){
-  .art-viewer[open] .art-stage{animation:show-artwork .22s ease-out}
+  .art-viewer[open]:not(.playing) .art-stage{animation:show-artwork .22s ease-out}
   @keyframes show-artwork{from{opacity:0;transform:scale(.965)}}
 }

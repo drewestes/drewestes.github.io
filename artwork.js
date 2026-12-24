@@ -3,7 +3,14 @@ for(const trigger of document.querySelectorAll('.project-image[aria-haspopup="di
   const stage=dialog.querySelector('.art-stage');
   const art=stage.querySelector('img');
   const zoom=dialog.querySelector('.art-zoom');
+  const artworkLabel=dialog.getAttribute('aria-label');
+  let opener=trigger,player=null;
 
+  function openView(from){
+    if(dialog.open) return;
+    opener=from;
+    dialog.showModal();
+  }
   function fit(){
     dialog.classList.remove('zoomed');
     stage.style.removeProperty('--zoom-width');
@@ -21,16 +28,65 @@ for(const trigger of document.querySelectorAll('.project-image[aria-haspopup="di
     zoom.title='Fit to screen';
     zoom.setAttribute('aria-label',zoom.title);
   }
-  trigger.onclick=()=>dialog.showModal();
+  trigger.onclick=()=>openView(trigger);
   dialog.querySelector('.art-close').onclick=()=>dialog.close();
   dialog.onclick=e=>{
-    if(e.target===dialog || e.target===stage) dialog.close();
+    if(!player && (e.target===dialog || e.target===stage)) dialog.close();
+  };
+  // Escape is also a game key. Clicking the table must not discard a session.
+  dialog.oncancel=e=>{
+    if(player && document.activeElement===player) e.preventDefault();
   };
   dialog.onclose=()=>{
+    if(player){
+      player.remove();
+      player=null;
+      dialog.classList.remove('playing','expanded');
+      dialog.setAttribute('aria-label',artworkLabel);
+      stage.setAttribute('aria-label','Artwork');
+    }
     fit();
-    trigger.focus({preventScroll:true});
+    opener.focus({preventScroll:true});
   };
   zoom.onclick=()=>magnify();
+
+  if(dialog.dataset.game){
+    const desktop=matchMedia('(hover:hover) and (pointer:fine) and (min-width:761px) and (min-height:541px)');
+    const resize=dialog.querySelector('.game-expand');
+    const exit=dialog.querySelector('.game-exit');
+    function expand(on){
+      dialog.classList.toggle('expanded',on);
+      resize.title=on?'Restore game size':'Enlarge game';
+      resize.setAttribute('aria-label',resize.title);
+      resize.setAttribute('aria-pressed',String(on));
+    }
+    resize.onclick=()=>{
+      expand(!dialog.classList.contains('expanded'));
+      player.focus({preventScroll:true});
+    };
+    exit.onclick=()=>dialog.close();
+
+    // Both links remain ordinary links for phones, new tabs and modified clicks.
+    for(const link of trigger.closest('article').querySelectorAll('.project-action,.art-action')){
+      link.addEventListener('click',event=>{
+        if(!desktop.matches || event.defaultPrevented || event.button!==0 ||
+           event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        if(player) return;
+        fit();
+        expand(false);
+        dialog.classList.add('playing');
+        dialog.setAttribute('aria-label',dialog.dataset.game);
+        stage.setAttribute('aria-label','Game');
+        openView(link);
+        player=document.createElement('iframe');
+        player.title=dialog.dataset.game;
+        player.src=link.href;
+        player.onload=()=>player?.focus({preventScroll:true});
+        stage.append(player);
+      });
+    }
+  }
 
   // Native scrolling handles touch and keyboard. Also support dragging with a mouse.
   let drag,moved;
